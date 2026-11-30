@@ -25,9 +25,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Test page view tracking with required coverage
-        run: pnpm --filter @amplitude/plugin-page-view-tracking-browser exec jest --runInBand
+        run: pnpm exec nx run @amplitude/plugin-page-view-tracking-browser:test --skip-nx-cache
       - name: Test browser tracking with required coverage
-        run: pnpm --filter @amplitude/analytics-browser exec jest --runInBand
+        run: pnpm exec nx run @amplitude/analytics-browser:test --skip-nx-cache
       - name: Typecheck both affected packages
         run: |
           pnpm --filter @amplitude/plugin-page-view-tracking-browser typecheck
