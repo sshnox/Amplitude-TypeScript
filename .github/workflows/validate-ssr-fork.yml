@@ -1,0 +1,38 @@
+name: Validate SSR tracking fixes (fork only)
+
+on:
+  push:
+    branches:
+      - validation/2208-ssr-ci-coverage
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test page view tracking with required coverage
+        run: pnpm --filter @amplitude/plugin-page-view-tracking-browser exec jest --runInBand
+      - name: Test browser tracking with required coverage
+        run: pnpm --filter @amplitude/analytics-browser exec jest --runInBand
+      - name: Typecheck both affected packages
+        run: |
+          pnpm --filter @amplitude/plugin-page-view-tracking-browser typecheck
+          pnpm --filter @amplitude/analytics-browser typecheck
+      - name: Lint both affected packages
+        run: |
+          pnpm --filter @amplitude/plugin-page-view-tracking-browser lint
+          pnpm --filter @amplitude/analytics-browser lint
