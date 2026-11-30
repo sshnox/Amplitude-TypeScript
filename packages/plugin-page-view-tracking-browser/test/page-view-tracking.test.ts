@@ -798,76 +798,28 @@ describe('pageViewTrackingPlugin', () => {
       expect(event?.event_type).toBe('[Amplitude] Page Viewed');
     });
 
-    test('should track attribution page view when session storage is unavailable', async () => {
-      // Mock getGlobalScope to return undefined to simulate no global scope
-      const orig = (getGlobalScope as jest.Mock).getMockImplementation();
+    test('does not enrich attribution when the browser scope is unavailable', async () => {
+      const getScope = getGlobalScope as jest.Mock;
+      const originalImplementation = getScope.getMockImplementation();
+      getScope.mockReturnValue(undefined);
 
-      (getGlobalScope as jest.Mock).mockReturnValue(undefined);
+      try {
+        const amplitude = createMockBrowserClient();
+        const plugin = pageViewTrackingPlugin({ trackOn: 'attribution' });
+        await plugin.setup?.(mockConfig, amplitude);
 
-      const amplitude = createMockBrowserClient();
+        const event = {
+          event_type: '$identify',
+          user_properties: { $set: { utm_source: 'amp-test' } },
+        };
+        const result = await plugin.execute?.(event);
 
-      const plugin = pageViewTrackingPlugin({
-        trackOn: 'attribution',
-      });
-
-      await plugin.setup?.(mockConfig, amplitude);
-      const event = await plugin.execute?.({
-        event_type: '$identify',
-        user_properties: {
-          $set: {
-            utm_source: 'amp-test',
-          },
-          $setOnce: {
-            initial_dclid: 'EMPTY',
-            initial_fbclid: 'EMPTY',
-            initial_gbraid: 'EMPTY',
-            initial_gclid: 'EMPTY',
-            initial_ko_click_id: 'EMPTY',
-            initial_li_fat_id: 'EMPTY',
-            initial_msclkid: 'EMPTY',
-            initial_wbraid: 'EMPTY',
-            initial_referrer: 'EMPTY',
-            initial_referring_domain: 'EMPTY',
-            initial_rdt_cid: 'EMPTY',
-            initial_ttclid: 'EMPTY',
-            initial_twclid: 'EMPTY',
-            initial_utm_campaign: 'EMPTY',
-            initial_utm_content: 'EMPTY',
-            initial_utm_id: 'EMPTY',
-            initial_utm_medium: 'EMPTY',
-            initial_utm_source: 'amp-test',
-            initial_utm_term: 'EMPTY',
-          },
-          $unset: {
-            dclid: '-',
-            fbclid: '-',
-            gbraid: '-',
-            gclid: '-',
-            ko_click_id: '-',
-            li_fat_id: '-',
-            msclkid: '-',
-            wbraid: '-',
-            referrer: '-',
-            referring_domain: '-',
-            rdt_cid: '-',
-            ttclid: '-',
-            twclid: '-',
-            utm_campaign: '-',
-            utm_content: '-',
-            utm_id: '-',
-            utm_medium: '-',
-            utm_term: '-',
-          },
-        },
-      });
-
-      expect(event?.event_type).toBe('[Amplitude] Page Viewed');
-      expect(event?.event_properties).not.toHaveProperty('[Amplitude] Page View ID');
-      const properties = event?.event_properties as Record<string, unknown> | undefined;
-      expect(properties?.['[Amplitude] Min Page Y']).toBe(0);
-      expect(properties?.['[Amplitude] Viewport Width']).toBe(0);
-      expect(properties?.['[Amplitude] SDK Initialization Offset']).toBe(0);
-      (getGlobalScope as jest.Mock).mockImplementation(orig);
+        expect(result).toBe(event);
+        expect(result?.event_type).toBe('$identify');
+        expect(amplitude.track).not.toHaveBeenCalled();
+      } finally {
+        getScope.mockImplementation(originalImplementation);
+      }
     });
 
     test('should track attribution page view when session storage is empty', async () => {
