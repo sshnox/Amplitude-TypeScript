@@ -716,6 +716,30 @@ describe('pageViewTrackingPlugin', () => {
       }
     });
 
+    test('does not register page tracking when a window-like scope lacks history', async () => {
+      mockConfig.pageCounter = 0;
+      const getScope = getGlobalScope as jest.Mock;
+      const originalImplementation = getScope.getMockImplementation();
+      getScope.mockReturnValue({ addEventListener: jest.fn() });
+
+      try {
+        const amplitude = createMockBrowserClient();
+        const plugin = pageViewTrackingPlugin({ trackOn: 'attribution' });
+        await expect(plugin.setup?.(mockConfig, amplitude)).resolves.toBeUndefined();
+
+        const event = {
+          event_type: '$identify',
+          user_properties: { $set: { utm_source: 'test' } },
+        };
+        expect(await plugin.execute?.(event)).toBe(event);
+        expect(event.event_type).toBe('$identify');
+        expect(mockConfig.pageCounter).toBe(0);
+        expect(amplitude.track).not.toHaveBeenCalled();
+      } finally {
+        getScope.mockImplementation(originalImplementation);
+      }
+    });
+
     test('does not rewrite attribution when a window-like scope lacks event listeners', async () => {
       mockConfig.pageCounter = 0;
       const getScope = getGlobalScope as jest.Mock;
