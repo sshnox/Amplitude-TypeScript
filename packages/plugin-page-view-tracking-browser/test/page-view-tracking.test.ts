@@ -132,6 +132,24 @@ describe('pageViewTrackingPlugin', () => {
   });
 
   describe('setup', () => {
+    test('does not emit an initial page view without browser location', async () => {
+      const originalLocation = Object.getOwnPropertyDescriptor(global, 'location');
+      Object.defineProperty(global, 'location', { configurable: true, value: undefined });
+
+      try {
+        const amplitude = createMockBrowserClient();
+        const plugin = pageViewTrackingPlugin();
+        await expect(plugin.setup?.(mockConfig, amplitude)).resolves.toBeUndefined();
+        expect(amplitude.track).not.toHaveBeenCalled();
+      } finally {
+        if (originalLocation) {
+          Object.defineProperty(global, 'location', originalLocation);
+        } else {
+          Reflect.deleteProperty(global, 'location');
+        }
+      }
+    });
+
     test('does not emit a page view when browser navigation APIs are unavailable', async () => {
       const getScope = getGlobalScope as jest.Mock;
       const originalImplementation = getScope.getMockImplementation();
