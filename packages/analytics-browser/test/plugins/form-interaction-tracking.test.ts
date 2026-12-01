@@ -3,6 +3,12 @@
 import { createAmplitudeMock, createConfigurationMock } from '../helpers/mock';
 import { formInteractionTracking } from '../../src/plugins/form-interaction-tracking';
 import { FORM_DESTINATION, FORM_ID, FORM_NAME } from '../../src/constants';
+import { getGlobalScope } from '@amplitude/analytics-core';
+
+jest.mock('@amplitude/analytics-core', () => {
+  const actual = jest.requireActual<typeof import('@amplitude/analytics-core')>('@amplitude/analytics-core');
+  return { ...actual, getGlobalScope: jest.fn(actual.getGlobalScope) };
+});
 
 // SubmitEvent is not available in JSDOM, so we need to polyfill it
 if (typeof SubmitEvent === 'undefined') {
@@ -45,21 +51,18 @@ describe('formInteractionTracking', () => {
   });
 
   test('skips the window load listener when the global scope is unavailable', async () => {
-    const originalWindow = Object.getOwnPropertyDescriptor(global, 'window');
     const originalReadyState = Object.getOwnPropertyDescriptor(document, 'readyState');
+    const getScope = getGlobalScope as jest.Mock;
+    const originalImplementation = getScope.getMockImplementation();
     Object.defineProperty(document, 'readyState', { configurable: true, value: 'loading' });
-    Object.defineProperty(global, 'window', { configurable: true, value: undefined });
+    getScope.mockReturnValue(undefined);
 
     try {
       const plugin = formInteractionTracking();
       await expect(plugin.setup?.(createConfigurationMock(), amplitude)).resolves.toBeUndefined();
       expect(amplitude.track.mock.calls).toHaveLength(0);
     } finally {
-      if (originalWindow) {
-        Object.defineProperty(global, 'window', originalWindow);
-      } else {
-        Reflect.deleteProperty(global, 'window');
-      }
+      getScope.mockImplementation(originalImplementation);
       if (originalReadyState) {
         Object.defineProperty(document, 'readyState', originalReadyState);
       } else {
