@@ -44,6 +44,30 @@ describe('formInteractionTracking', () => {
     }
   });
 
+  test('skips the window load listener when the global scope is unavailable', async () => {
+    const originalWindow = Object.getOwnPropertyDescriptor(global, 'window');
+    const originalReadyState = Object.getOwnPropertyDescriptor(document, 'readyState');
+    Object.defineProperty(document, 'readyState', { configurable: true, value: 'loading' });
+    Object.defineProperty(global, 'window', { configurable: true, value: undefined });
+
+    try {
+      const plugin = formInteractionTracking();
+      await expect(plugin.setup?.(createConfigurationMock(), amplitude)).resolves.toBeUndefined();
+      expect(amplitude.track.mock.calls).toHaveLength(0);
+    } finally {
+      if (originalWindow) {
+        Object.defineProperty(global, 'window', originalWindow);
+      } else {
+        Reflect.deleteProperty(global, 'window');
+      }
+      if (originalReadyState) {
+        Object.defineProperty(document, 'readyState', originalReadyState);
+      } else {
+        Reflect.deleteProperty(document, 'readyState');
+      }
+    }
+  });
+
   test('does not throw when a server-like global has no addEventListener', async () => {
     const originalReadyState = document.readyState;
     const originalAddEventListener = window.addEventListener;
