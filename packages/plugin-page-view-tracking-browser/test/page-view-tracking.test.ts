@@ -140,7 +140,7 @@ describe('pageViewTrackingPlugin', () => {
         const amplitude = createMockBrowserClient();
         const plugin = pageViewTrackingPlugin();
         await expect(plugin.setup?.(mockConfig, amplitude)).resolves.toBeUndefined();
-        expect(amplitude.track).not.toHaveBeenCalled();
+        expect(amplitude.track.mock.calls).toHaveLength(0);
       } finally {
         if (originalLocation) {
           Object.defineProperty(global, 'location', originalLocation);
@@ -159,7 +159,7 @@ describe('pageViewTrackingPlugin', () => {
         const amplitude = createMockBrowserClient();
         const plugin = pageViewTrackingPlugin();
         await expect(plugin.setup?.(mockConfig, amplitude)).resolves.toBeUndefined();
-        expect(amplitude.track).not.toHaveBeenCalled();
+        expect(amplitude.track.mock.calls).toHaveLength(0);
       } finally {
         getScope.mockImplementation(originalImplementation);
       }
@@ -725,7 +725,7 @@ describe('pageViewTrackingPlugin', () => {
         expect(result).toBe(event);
         expect(result?.event_type).toBe('$identify');
         expect(mockConfig.pageCounter).toBe(0);
-        expect(amplitude.track).not.toHaveBeenCalled();
+        expect(amplitude.track.mock.calls).toHaveLength(0);
       } finally {
         if (originalDocument) {
           Object.defineProperty(global, 'document', originalDocument);
@@ -752,7 +752,33 @@ describe('pageViewTrackingPlugin', () => {
         expect(await plugin.execute?.(event)).toBe(event);
         expect(event.event_type).toBe('$identify');
         expect(mockConfig.pageCounter).toBe(0);
-        expect(amplitude.track).not.toHaveBeenCalled();
+        expect(amplitude.track.mock.calls).toHaveLength(0);
+      } finally {
+        getScope.mockImplementation(originalImplementation);
+      }
+    });
+
+    test('keeps empty viewport metrics if the global scope disappears after setup', async () => {
+      const getScope = getGlobalScope as jest.Mock;
+      const originalImplementation = getScope.getMockImplementation();
+      const amplitude = createMockBrowserClient();
+      const plugin = pageViewTrackingPlugin({ trackOn: 'attribution' });
+
+      try {
+        await plugin.setup?.(mockConfig, amplitude);
+        getScope.mockReturnValue(undefined);
+
+        const event = await plugin.execute?.({
+          event_type: '$identify',
+          user_properties: {
+            $set: { utm_source: 'amp-test' },
+            $unset: { utm_medium: '-' },
+          },
+        });
+
+        expect(event?.event_type).toBe('[Amplitude] Page Viewed');
+        expect(event?.event_properties?.['[Amplitude] Min Page Y']).toBe(0);
+        expect(event?.event_properties?.['[Amplitude] Viewport Width']).toBe(0);
       } finally {
         getScope.mockImplementation(originalImplementation);
       }
@@ -776,7 +802,7 @@ describe('pageViewTrackingPlugin', () => {
         expect(result).toBe(event);
         expect(result?.event_type).toBe('$identify');
         expect(mockConfig.pageCounter).toBe(0);
-        expect(amplitude.track).not.toHaveBeenCalled();
+        expect(amplitude.track.mock.calls).toHaveLength(0);
       } finally {
         getScope.mockImplementation(originalImplementation);
       }
@@ -858,7 +884,7 @@ describe('pageViewTrackingPlugin', () => {
 
         expect(result).toBe(event);
         expect(result?.event_type).toBe('$identify');
-        expect(amplitude.track).not.toHaveBeenCalled();
+        expect(amplitude.track.mock.calls).toHaveLength(0);
       } finally {
         getScope.mockImplementation(originalImplementation);
       }
