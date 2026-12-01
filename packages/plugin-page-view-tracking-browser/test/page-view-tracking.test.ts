@@ -778,8 +778,9 @@ describe('pageViewTrackingPlugin', () => {
         });
 
         expect(event?.event_type).toBe('[Amplitude] Page Viewed');
-        expect(event?.event_properties?.['[Amplitude] Min Page Y']).toBe(0);
-        expect(event?.event_properties?.['[Amplitude] Viewport Width']).toBe(0);
+        const properties = event?.event_properties as Record<string, unknown> | undefined;
+        expect(properties?.['[Amplitude] Min Page Y']).toBe(0);
+        expect(properties?.['[Amplitude] Viewport Width']).toBe(0);
       } finally {
         getScope.mockImplementation(originalImplementation);
       }
