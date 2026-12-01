@@ -134,8 +134,9 @@ describe('pageViewTrackingPlugin', () => {
 
   describe('setup', () => {
     test('does not emit an initial page view without browser location', async () => {
-      const originalLocation = Object.getOwnPropertyDescriptor(global, 'location');
-      Object.defineProperty(global, 'location', { configurable: true, value: undefined });
+      const originalLocation = window.location;
+      // The suite's beforeAll makes location writable but non-configurable.
+      (window as unknown as { location: Location | undefined }).location = undefined;
 
       try {
         const amplitude = createMockBrowserClient();
@@ -143,11 +144,7 @@ describe('pageViewTrackingPlugin', () => {
         await expect(plugin.setup?.(mockConfig, amplitude)).resolves.toBeUndefined();
         expect(amplitude.track.mock.calls).toHaveLength(0);
       } finally {
-        if (originalLocation) {
-          Object.defineProperty(global, 'location', originalLocation);
-        } else {
-          Reflect.deleteProperty(global, 'location');
-        }
+        (window as unknown as { location: Location | undefined }).location = originalLocation;
       }
     });
 
