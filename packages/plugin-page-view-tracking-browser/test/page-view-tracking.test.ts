@@ -1037,6 +1037,20 @@ describe('pageViewTrackingPlugin', () => {
   });
 
   describe('teardown', () => {
+    test('does not attempt to remove listeners when no global scope is available', async () => {
+      const getScope = getGlobalScope as jest.Mock;
+      const originalImplementation = getScope.getMockImplementation();
+      getScope.mockReturnValue(undefined);
+
+      try {
+        const plugin = pageViewTrackingPlugin();
+        await expect(plugin.teardown?.()).resolves.toBeUndefined();
+      } finally {
+        getScope.mockImplementation(originalImplementation);
+      }
+    });
+
+
     test('should call remove listeners', async () => {
       const amplitude = createMockBrowserClient();
       const removeEventListener = jest.spyOn(window, 'removeEventListener');
