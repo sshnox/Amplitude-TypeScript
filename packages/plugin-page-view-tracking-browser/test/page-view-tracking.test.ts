@@ -1050,7 +1050,6 @@ describe('pageViewTrackingPlugin', () => {
       }
     });
 
-
     test('should call remove listeners', async () => {
       const amplitude = createMockBrowserClient();
       const removeEventListener = jest.spyOn(window, 'removeEventListener');
