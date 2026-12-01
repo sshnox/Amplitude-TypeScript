@@ -40,8 +40,11 @@ jobs:
         id: lint
         continue-on-error: true
         run: |
-          pnpm --filter @amplitude/plugin-page-view-tracking-browser lint
-          pnpm --filter @amplitude/analytics-browser lint
+          set -e
+          pnpm --filter @amplitude/plugin-page-view-tracking-browser lint:eslint
+          pnpm --filter @amplitude/plugin-page-view-tracking-browser lint:prettier
+          pnpm --filter @amplitude/analytics-browser lint:eslint
+          pnpm --filter @amplitude/analytics-browser lint:prettier
       - name: Fail if any validation failed
         if: always()
         env:
