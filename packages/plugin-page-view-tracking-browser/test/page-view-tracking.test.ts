@@ -10,6 +10,7 @@ import {
   clearPageViewState,
   clearSdkInitializationOffset,
   getCurrentPageViewId,
+  BASE_CAMPAIGN,
 } from '@amplitude/analytics-core';
 import {
   defaultPageViewEvent,
@@ -772,7 +773,7 @@ describe('pageViewTrackingPlugin', () => {
           event_type: '$identify',
           user_properties: {
             $set: { utm_source: 'amp-test' },
-            $unset: { utm_medium: '-' },
+            $unset: Object.fromEntries(Object.keys(BASE_CAMPAIGN).map((key) => [key, '-'])),
           },
         });
 
