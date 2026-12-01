@@ -22,15 +22,35 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Test page view tracking with required coverage
-        run: pnpm exec nx run @amplitude/plugin-page-view-tracking-browser:test --skip-nx-cache
-      - name: Test browser tracking with required coverage
-        run: pnpm exec nx run @amplitude/analytics-browser:test --skip-nx-cache
+      - name: Test page view tracking with uncovered lines
+        id: page_view_tests
+        continue-on-error: true
+        run: pnpm exec nx run @amplitude/plugin-page-view-tracking-browser:test --skip-nx-cache --coverageReporters=text --coverageReporters=lcov
+      - name: Test browser tracking with uncovered lines
+        id: browser_tests
+        continue-on-error: true
+        run: pnpm exec nx run @amplitude/analytics-browser:test --skip-nx-cache --coverageReporters=text --coverageReporters=lcov
       - name: Typecheck both affected packages
+        id: typecheck
+        continue-on-error: true
         run: |
           pnpm --filter @amplitude/plugin-page-view-tracking-browser typecheck
           pnpm --filter @amplitude/analytics-browser typecheck
       - name: Lint both affected packages
+        id: lint
+        continue-on-error: true
         run: |
           pnpm --filter @amplitude/plugin-page-view-tracking-browser lint
           pnpm --filter @amplitude/analytics-browser lint
+      - name: Fail if any validation failed
+        if: always()
+        env:
+          PAGE_VIEW_RESULT: ${{ steps.page_view_tests.outcome }}
+          BROWSER_RESULT: ${{ steps.browser_tests.outcome }}
+          TYPECHECK_RESULT: ${{ steps.typecheck.outcome }}
+          LINT_RESULT: ${{ steps.lint.outcome }}
+        run: |
+          echo "page view: $PAGE_VIEW_RESULT; browser: $BROWSER_RESULT; typecheck: $TYPECHECK_RESULT; lint: $LINT_RESULT"
+          if [[ "$PAGE_VIEW_RESULT" != "success" || "$BROWSER_RESULT" != "success" || "$TYPECHECK_RESULT" != "success" || "$LINT_RESULT" != "success" ]]; then
+            exit 1
+          fi
